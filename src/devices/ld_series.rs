@@ -3,6 +3,7 @@
 //! - LD360
 
 use super::{checksum, Ctx, DisplayDriver, Mode};
+use crate::config::AppConfig;
 use crate::device::Device;
 use crate::error::Result;
 use crate::monitor::{Cpu, EnergySample};
@@ -12,6 +13,7 @@ const MODES: &[Mode] = &[Mode::Auto];
 pub struct Display {
     cpu: Cpu,
     fahrenheit: bool,
+    lead_zeros: bool,
     last_energy: Option<EnergySample>,
 }
 
@@ -19,6 +21,11 @@ pub fn build(ctx: Ctx) -> Result<Box<dyn DisplayDriver>> {
     Ok(Box::new(Display {
         cpu: ctx.cpu,
         fahrenheit: ctx.fahrenheit,
+        lead_zeros: AppConfig::get()
+            .segment
+            .as_ref()
+            .and_then(|cfg| cfg.lead_zeros)
+            .unwrap_or(true),
         last_energy: None,
     }))
 }
@@ -47,7 +54,8 @@ impl DisplayDriver for Display {
         device.write_report(&init_data)?;
 
         init_data[5] = 2;
-        init_data[7] = 111;
+        init_data[6] = u8::from(self.lead_zeros);
+        init_data[7] = 110 + init_data[6];
         device.write_report(&init_data)?;
 
         self.last_energy = self.cpu.read_energy();
@@ -102,6 +110,7 @@ mod tests {
         let d = Display {
             cpu: Cpu::new(),
             fahrenheit: false,
+            lead_zeros: true,
             last_energy: None,
         };
         let pkt = d.status_message();

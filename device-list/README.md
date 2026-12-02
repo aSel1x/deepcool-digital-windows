@@ -11,24 +11,33 @@ supported product ids lives in `src/devices/mod.rs` (`DEVICES`).
         <th>USB Data Bytes</th>
     </tr>
     <tr>
-        <td rowspan="35">13875</td>
-        <td>1</td>
+        <td rowspan="40">13875</td>
+        <td rowspan="2">1</td>
         <td>AK400 DIGITAL</td>
-        <td align="center" rowspan="4">
+        <td align="center" rowspan="7">
             <a href="tables/ak-series.md">Mapping Table</a>
         </td>
     </tr>
     <tr>
-        <td>2</td>
+        <td>AK400 DIGITAL SE</td>
+    </tr>
+    <tr>
+        <td rowspan="2">2</td>
         <td>AK620 DIGITAL</td>
+    </tr>
+    <tr>
+        <td>AK620 DIGITAL SE</td>
     </tr>
     <tr>
         <td>3</td>
         <td>AK500 DIGITAL</td>
     </tr>
     <tr>
-        <td>4</td>
+        <td rowspan="2">4</td>
         <td>AK500S DIGITAL</td>
+    </tr>
+    <tr>
+        <td>AK500S DIGITAL SE</td>
     </tr>
     <tr>
         <td>5</td>
@@ -116,7 +125,7 @@ supported product ids lives in `src/devices/mod.rs` (`DEVICES`).
     </tr>
     <tr>
         <td>15</td>
-        <td>ASSASSIN IV VC VISION</td>
+        <td>AK620 G2 DIGITAL NYX</td>
         <td align="center">
             <a href="tables/lq-series.md">Mapping Table</a>
         </td>
@@ -184,7 +193,7 @@ supported product ids lives in `src/devices/mod.rs` (`DEVICES`).
     </tr>
     <tr>
         <td>31</td>
-        <td>ASSASSIN IV VC VISION</td>
+        <td>AK700 DIGITAL NYX</td>
         <td align="center">
             <a href="tables/lq-series.md">Mapping Table</a>
         </td>
@@ -196,14 +205,22 @@ supported product ids lives in `src/devices/mod.rs` (`DEVICES`).
     </tr>
     <tr>
         <td>41</td>
-        <td>AK620 G2 DIGITAL NYX</td>
-        <td align="center" rowspan="2">
+        <td>ASSASSIN IV VC VISION</td>
+        <td align="center" rowspan="4">
             <a href="tables/lq-series.md">Mapping Table</a>
         </td>
     </tr>
     <tr>
         <td>42</td>
-        <td>AK700 DIGITAL NYX</td>
+        <td>LQ240/LQ360</td>
+    </tr>
+    <tr>
+        <td>43</td>
+        <td>AK400 G2 DIGITAL NYX</td>
+    </tr>
+    <tr>
+        <td>44</td>
+        <td>AK500 G2 DIGITAL NYX</td>
     </tr>
     <tr>
         <td colspan="4"></td>

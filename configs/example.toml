@@ -37,6 +37,7 @@ source = "svg-templates/lm360-dashboard.svg"
 fahrenheit = false               # ignored on devices with no Fahrenheit unit code
 alarm = false                    # ignored on devices with no alarm byte
 rotation = 0                     # LP-series dot matrix only
+# lead_zeros = true              # LD-series only; set false to hide leading zeros
 
 # ── Windows only — LibreHardwareMonitor ─────────────────────────────────
 [lhm]

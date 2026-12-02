@@ -39,6 +39,7 @@ secondary = "gpu_temp"      # Secondary display (CH, LP only)
 fahrenheit = false          # Temperature unit
 alarm = false               # CPU overheat alarm
 rotation = 0                # 0, 90, 180, 270 — LP-series dot matrix only
+# lead_zeros = true         # LD-series only; set false to hide leading zeros
 
 [lhm]                       # Windows only — LibreHardwareMonitor
 url = "http://127.0.0.1:8085/data.json"

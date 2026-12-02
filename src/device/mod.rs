@@ -71,6 +71,10 @@ pub trait Device: Send {
 
     fn transport(&self) -> Transport;
 
+    fn product_name(&self) -> Option<String> {
+        None
+    }
+
     /// Clears a stalled endpoint after a failed transfer, so the next frame has
     /// a chance of succeeding instead of inheriting the broken state.
     fn recover(&mut self) {}
@@ -101,6 +105,10 @@ impl Device for Box<dyn Device> {
 
     fn transport(&self) -> Transport {
         self.as_ref().transport()
+    }
+
+    fn product_name(&self) -> Option<String> {
+        self.as_ref().product_name()
     }
 
     fn recover(&mut self) {

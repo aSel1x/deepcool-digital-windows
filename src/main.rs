@@ -251,6 +251,9 @@ fn display_loop() -> Result<()> {
 
     let cfg = AppConfig::get();
     let seg = cfg.segment.clone().unwrap_or_default();
+    if seg.lead_zeros.is_some() && entry.product_id != devices::pid::LD {
+        warning!("segment.lead_zeros is only supported by the LD series — ignoring");
+    }
     let requested = parse_mode(seg.mode.as_deref(), "segment.mode");
     let secondary = parse_mode(seg.secondary.as_deref(), "segment.secondary");
     let update = update_interval(cfg.update_interval_ms);

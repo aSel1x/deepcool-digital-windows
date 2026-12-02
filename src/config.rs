@@ -66,6 +66,8 @@ pub struct SegmentConfig {
     pub alarm: Option<bool>,
     /// Matrix rotation in degrees (0, 90, 180, 270). LP-series only.
     pub rotation: Option<u16>,
+    /// Show leading zeros. LD-series only.
+    pub lead_zeros: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]

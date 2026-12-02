@@ -13,10 +13,10 @@ use windows::{
             SP_DEVICE_INTERFACE_DETAIL_DATA_W,
         },
         Devices::Usb::{
-            UsbdPipeTypeBulk, UsbdPipeTypeInterrupt, WinUsb_FlushPipe, WinUsb_Free, WinUsb_Initialize,
-            WinUsb_QueryInterfaceSettings, WinUsb_QueryPipe, WinUsb_ReadPipe, WinUsb_ResetPipe, WinUsb_SetPipePolicy,
-            WinUsb_WritePipe, GUID_DEVINTERFACE_USB_DEVICE, PIPE_TRANSFER_TIMEOUT, USBD_PIPE_TYPE,
-            WINUSB_INTERFACE_HANDLE, WINUSB_PIPE_INFORMATION,
+            UsbdPipeTypeBulk, UsbdPipeTypeInterrupt, WinUsb_FlushPipe, WinUsb_Free, WinUsb_GetDescriptor,
+            WinUsb_Initialize, WinUsb_QueryInterfaceSettings, WinUsb_QueryPipe, WinUsb_ReadPipe, WinUsb_ResetPipe,
+            WinUsb_SetPipePolicy, WinUsb_WritePipe, GUID_DEVINTERFACE_USB_DEVICE, PIPE_TRANSFER_TIMEOUT,
+            USBD_PIPE_TYPE, WINUSB_INTERFACE_HANDLE, WINUSB_PIPE_INFORMATION,
         },
         Foundation::{CloseHandle, GetLastError, ERROR_NO_MORE_ITEMS, HANDLE},
         Storage::FileSystem::{
@@ -188,6 +188,40 @@ impl Device for WinUsbDevice {
 
     fn transport(&self) -> Transport {
         Transport::Bulk
+    }
+
+    fn product_name(&self) -> Option<String> {
+        const DEVICE_DESCRIPTOR: u8 = 1;
+        const STRING_DESCRIPTOR: u8 = 3;
+        let read_descriptor = |kind, index, language, buffer: &mut [u8]| {
+            let mut size = 0;
+            unsafe {
+                WinUsb_GetDescriptor(self.interface, kind, index, language, Some(buffer), &mut size).ok()?;
+            }
+            Some(size as usize)
+        };
+        let mut device = [0; 18];
+        if read_descriptor(DEVICE_DESCRIPTOR, 0, 0, &mut device)? != device.len() || device[15] == 0 {
+            return None;
+        }
+        let mut string = [0; 255];
+        if read_descriptor(STRING_DESCRIPTOR, 0, 0, &mut string)? < 4 {
+            return None;
+        }
+        let language = u16::from_le_bytes([string[2], string[3]]);
+        let size = read_descriptor(STRING_DESCRIPTOR, device[15], language, &mut string)?;
+        let end = usize::from(string[0]);
+        if end < 2 || end % 2 != 0 || end > size || end > string.len() {
+            return None;
+        }
+        let units: Vec<_> = string[2..end]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .copied()
+            .map(u16::from_le_bytes)
+            .collect();
+        String::from_utf16(&units).ok()
     }
 
     fn set_read_timeout(&mut self, ms: u32) {

@@ -1,8 +1,8 @@
 //! Display module for:
-//! - AK400 DIGITAL
+//! - AK400 DIGITAL & DIGITAL SE
 //! - AK500 DIGITAL
-//! - AK500S DIGITAL
-//! - AK620 DIGITAL
+//! - AK500S DIGITAL & DIGITAL SE
+//! - AK620 DIGITAL & DIGITAL SE
 
 use super::{bar_level, digits3, Ctx, DisplayDriver, Mode};
 use crate::device::Device;
@@ -18,6 +18,7 @@ pub struct Display {
     cpu: Cpu,
     fahrenheit: bool,
     alarm: bool,
+    se_mode: bool,
 }
 
 pub fn build(ctx: Ctx) -> Result<Box<dyn DisplayDriver>> {
@@ -25,6 +26,7 @@ pub fn build(ctx: Ctx) -> Result<Box<dyn DisplayDriver>> {
         cpu: ctx.cpu,
         fahrenheit: ctx.fahrenheit,
         alarm: ctx.alarm,
+        se_mode: false,
     }))
 }
 
@@ -38,18 +40,28 @@ impl DisplayDriver for Display {
     }
 
     fn init(&mut self, device: &mut dyn Device) -> Result<()> {
+        self.se_mode = device
+            .product_name()
+            .is_some_and(|name| !name.trim().is_empty() && !name.starts_with("AK"));
         let mut init_data = [0u8; 64];
         init_data[0] = 16;
         init_data[1] = 170;
-        device.write_report(&init_data)
+        self.write(device, init_data)
     }
 
     fn frame(&mut self, device: &mut dyn Device, mode: Mode) -> Result<()> {
-        device.write_report(&self.status_message(mode))
+        self.write(device, self.status_message(mode))
     }
 }
 
 impl Display {
+    fn write(&self, device: &mut dyn Device, mut packet: [u8; 64]) -> Result<()> {
+        if self.se_mode {
+            packet.copy_within(1.., 0);
+        }
+        device.write_report(&packet)
+    }
+
     /// Reads the CPU status information and returns the data packet.
     fn status_message(&self, mode: Mode) -> [u8; 64] {
         let mut data = [0u8; 64];
@@ -93,6 +105,7 @@ mod tests {
             cpu: Cpu::new(),
             fahrenheit,
             alarm,
+            se_mode: false,
         }
     }
 

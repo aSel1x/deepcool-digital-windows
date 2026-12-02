@@ -89,4 +89,8 @@ impl Device for HidDevice {
     fn transport(&self) -> Transport {
         Transport::Hid
     }
+
+    fn product_name(&self) -> Option<String> {
+        self.device.get_product_string().ok().flatten()
+    }
 }

@@ -80,9 +80,9 @@ Settings your device cannot honour are warned about and ignored rather than sile
 
 | Model | Status |
 |-------|--------|
-| AK400/AK500/AK500S/AK620 DIGITAL | ✅ |
+| AK400/AK500/AK500S/AK620 DIGITAL (SE: AK400/AK500S/AK620) | ✅ |
 | AK400/AK500/AK620 DIGITAL PRO | ✅ |
-| AK620 G2 / AK700 DIGITAL NYX | ✅ |
+| AK400 G2 / AK500 G2 / AK620 G2 / AK700 DIGITAL NYX | ✅ |
 | AG400/AG620 DIGITAL | ✅ |
 | ASSASSIN IV VC VISION | ✅ |
 

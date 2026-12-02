@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 /// inflated wattage (clamped to 65535 W).
 const MIN_SAMPLE_WINDOW: Duration = Duration::from_millis(50);
 
-/// Snapshot of the RAPL energy counter, paired with when it was taken.
+/// Snapshot of the package energy counter, paired with when it was taken.
 #[derive(Clone, Copy)]
 pub struct EnergySample {
     micro_joules: u64,
@@ -26,10 +26,15 @@ pub struct EnergySample {
 }
 
 #[derive(Clone)]
+struct EnergySensor {
+    path: PathBuf,
+    max_uj: Option<u64>,
+}
+
+#[derive(Clone)]
 pub struct Cpu {
     temp_sensor: Option<PathBuf>,
-    rapl_energy: Option<PathBuf>,
-    rapl_max_uj: u64,
+    energy_sensor: Option<EnergySensor>,
     cpu_fan: Option<PathBuf>,
     pump_fan: Option<PathBuf>,
     /// Previous CPU-time sample, so utilisation is a delta over the real update
@@ -41,11 +46,9 @@ pub struct Cpu {
 
 impl Cpu {
     pub fn new() -> Self {
-        let rapl_energy = rapl_path("energy_uj").filter(|p| read_to_string(p).is_ok());
         Cpu {
             temp_sensor: find_temp_sensor(),
-            rapl_max_uj: rapl_path("max_energy_range_uj").and_then(|p| read_u64(&p)).unwrap_or(0),
-            rapl_energy,
+            energy_sensor: find_energy_sensor(),
             cpu_fan: find_fan_input(&["cpu fan", "cpu_fan", "cpufan"]),
             pump_fan: find_fan_input(&["pump", "water pump", "aio pump"]),
             last_instant: RefCell::new(cpu_monitor::CpuInstant::now().ok()),
@@ -62,11 +65,8 @@ impl Cpu {
     }
 
     pub fn warn_rapl(&self) {
-        if self.rapl_energy.is_none() {
-            crate::warning!("RAPL energy counter is not readable");
-            // Since CVE-2020-8694 energy_uj is root-only on most kernels, while
-            // max_energy_range_uj stays world-readable — so probing the latter
-            // alone used to claim RAPL worked and then fail on the first read.
+        if self.energy_sensor.is_none() {
+            crate::warning!("No readable CPU energy counter was found (intel_rapl, amd_energy, zenergy)");
             eprintln!(" CPU power consumption will not be displayed.");
             eprintln!(" /sys/class/powercap/intel-rapl/intel-rapl:0/energy_uj is root-only on most kernels.");
         }
@@ -77,11 +77,11 @@ impl Cpu {
         Some(scale_temp(milli as f64 / 1000.0, fahrenheit))
     }
 
-    /// Reads the RAPL energy counter together with the instant it was read at.
+    /// Reads the package energy counter together with the instant it was read at.
     pub fn read_energy(&self) -> Option<EnergySample> {
-        let path = self.rapl_energy.as_ref()?;
+        let sensor = self.energy_sensor.as_ref()?;
         Some(EnergySample {
-            micro_joules: read_u64(path)?,
+            micro_joules: read_u64(&sensor.path)?,
             at: Instant::now(),
         })
     }
@@ -100,11 +100,10 @@ impl Cpu {
         }
         let delta_uj = if now.micro_joules >= start.micro_joules {
             now.micro_joules - start.micro_joules
-        } else if self.rapl_max_uj > 0 {
-            // Counter wrapped at max_energy_range_uj.
-            (self.rapl_max_uj - start.micro_joules).checked_add(now.micro_joules)?
         } else {
-            return None;
+            // Counter wrapped at max_energy_range_uj.
+            let max_uj = self.energy_sensor.as_ref()?.max_uj?;
+            max_uj.checked_sub(start.micro_joules)?.checked_add(now.micro_joules)?
         };
         let watts = delta_uj as f64 / 1_000_000.0 / elapsed.as_secs_f64();
         Some(watts.round().clamp(0.0, u16::MAX as f64) as u16)
@@ -176,9 +175,44 @@ pub(crate) fn read_u64(path: &Path) -> Option<u64> {
     read_to_string(path).ok()?.trim().parse::<u64>().ok()
 }
 
-fn rapl_path(leaf: &str) -> Option<PathBuf> {
-    let p = PathBuf::from("/sys/class/powercap/intel-rapl/intel-rapl:0").join(leaf);
-    p.exists().then_some(p)
+fn find_energy_sensor() -> Option<EnergySensor> {
+    let rapl = Path::new("/sys/class/powercap/intel-rapl/intel-rapl:0");
+    let path = rapl.join("energy_uj");
+    if read_u64(&path).is_some() {
+        return Some(EnergySensor {
+            path,
+            max_uj: read_u64(&rapl.join("max_energy_range_uj")).filter(|max| *max > 0),
+        });
+    }
+
+    for entry in read_dir("/sys/class/hwmon").ok()?.flatten() {
+        let hwmon = entry.path();
+        let Ok(name) = read_to_string(hwmon.join("name")) else {
+            continue;
+        };
+        if !matches!(name.trim(), "amd_energy" | "zenergy") {
+            continue;
+        }
+        let Ok(channels) = read_dir(&hwmon) else {
+            continue;
+        };
+        for label in channels.flatten() {
+            let filename = label.file_name();
+            let Some(channel) = filename
+                .to_str()
+                .and_then(|name| name.strip_prefix("energy")?.strip_suffix("_label"))
+            else {
+                continue;
+            };
+            if read_to_string(label.path()).is_ok_and(|text| text.trim_start().starts_with("Esocket")) {
+                let path = hwmon.join(format!("energy{channel}_input"));
+                if read_u64(&path).is_some() {
+                    return Some(EnergySensor { path, max_uj: None });
+                }
+            }
+        }
+    }
+    None
 }
 
 fn find_temp_sensor() -> Option<PathBuf> {

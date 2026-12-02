@@ -53,6 +53,8 @@ pub mod pid {
     pub const LM: u16 = 38;
     pub const ASSASSIN_IV: u16 = 41;
     pub const LQ_ALT: u16 = 42;
+    pub const AK400_G2: u16 = 43;
+    pub const AK500_G2: u16 = 44;
     pub const CH510: u16 = 4352;
 }
 
@@ -402,6 +404,20 @@ pub static DEVICES: &[DeviceEntry] = &[
         vendor_id: DEFAULT_VENDOR_ID,
         product_id: pid::LQ_ALT,
         name: "LQ240/LQ360",
+        caps: PLAIN_CAPS,
+        build: lq_series::build,
+    },
+    DeviceEntry {
+        vendor_id: DEFAULT_VENDOR_ID,
+        product_id: pid::AK400_G2,
+        name: "AK400 G2 DIGITAL NYX",
+        caps: PLAIN_CAPS,
+        build: lq_series::build,
+    },
+    DeviceEntry {
+        vendor_id: DEFAULT_VENDOR_ID,
+        product_id: pid::AK500_G2,
+        name: "AK500 G2 DIGITAL NYX",
         caps: PLAIN_CAPS,
         build: lq_series::build,
     },
